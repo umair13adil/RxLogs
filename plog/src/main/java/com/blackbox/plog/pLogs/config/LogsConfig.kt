@@ -80,7 +80,11 @@ data class LogsConfig(
         }
     }
 
-    internal var secretKey: SecretKey? = null//SecretKey for Encryption
+    // SecretKey for Encryption. Derived from [encryptionKey] at runtime and never persisted:
+    // @Transient keeps Gson from writing the raw AES key to SharedPreferences, and from failing to
+    // read it back (SecretKey is an interface Gson cannot instantiate).
+    @Transient
+    internal var secretKey: SecretKey? = null
 
     /**
      * Returns Observable event listener for logger.

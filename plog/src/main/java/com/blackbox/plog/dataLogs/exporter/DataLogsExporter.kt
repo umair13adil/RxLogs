@@ -23,7 +23,6 @@ object DataLogsExporter {
 
     private val TAG = DataLogsExporter::class.java.simpleName
 
-    private var exportFileName = PLogImpl.getConfig()?.zipFileName!!
     private var exportPath = ""
 
     /*
@@ -40,13 +39,13 @@ object DataLogsExporter {
                 FilterUtils.prepareOutputFile(exportPath)
 
                 val files: Pair<String, List<File>> = if (name.isNotEmpty()) {
-                    getDataLogsForName(name, exportFileName, logPath)
+                    getDataLogsForName(name, logPath)
                 } else {
-                    getDataLogsForAll(exportFileName, logPath)
+                    getDataLogsForAll(logPath)
                 }
 
-                //First entry is Zip Name
-                this.exportFileName += files.first
+                //First entry is Zip Name. Composed fresh for every export (never accumulated).
+                val zipName = files.first
                 this.exportPath = exportPath
 
                 //Get list of all copied files from output directory
@@ -62,13 +61,13 @@ object DataLogsExporter {
                 }
 
                 if (PLogImpl.isEncryptionEnabled() && exportDecrypted) {
-                    decryptSaveFiles(filesToSend, exportPath, this.exportFileName)
+                    decryptSaveFiles(filesToSend, exportPath, zipName)
                             .subscribeOn(Schedulers.io())
                             .observeOn(AndroidSchedulers.mainThread())
                             .subscribeBy(
                                     onNext = {
                                         if (PLogImpl.getConfig()?.isDebuggable!!)
-                                            Log.i(PLog.DEBUG_TAG, "Output Zip: ${exportFileName}")
+                                            Log.i(PLog.DEBUG_TAG, "Output Zip: $zipName")
 
                                         if (!emitter.isDisposed)
                                             emitter.onNext(it)
@@ -82,16 +81,16 @@ object DataLogsExporter {
                                     }
                             )
                 } else {
-                    zip(filesToSend, exportPath + this.exportFileName)
+                    zip(filesToSend, exportPath + zipName)
                             .subscribeOn(Schedulers.io())
                             .observeOn(AndroidSchedulers.mainThread())
                             .subscribeBy(
                                     onNext = {
                                         if (PLogImpl.getConfig()?.isDebuggable!!)
-                                            Log.i(PLog.DEBUG_TAG, "Output Zip: $exportPath${exportFileName}")
+                                            Log.i(PLog.DEBUG_TAG, "Output Zip: $exportPath$zipName")
 
                                         if (!emitter.isDisposed)
-                                            emitter.onNext(exportPath + exportFileName)
+                                            emitter.onNext(exportPath + zipName)
                                     },
                                     onError = {
                                         if (!emitter.isDisposed)
@@ -163,7 +162,7 @@ object DataLogsExporter {
     /*
      * Will return DataLog file for 'logFileName' along with it's composed zip name.
      */
-    private fun getDataLogsForName(logFileName: String, exportFileName: String, logPath: String): Pair<String, List<File>> {
+    private fun getDataLogsForName(logFileName: String, logPath: String): Pair<String, List<File>> {
 
         val files = DataLogsFilter.getFilesForLogName(logPath, logFileName)
         val zipName = composeZipName(files)
@@ -174,7 +173,7 @@ object DataLogsExporter {
     /*
      * Will return all DataLog files along with it's composed zip name.
      */
-    private fun getDataLogsForAll(exportFileName: String, logPath: String): Pair<String, List<File>> {
+    private fun getDataLogsForAll(logPath: String): Pair<String, List<File>> {
 
         val files = DataLogsFilter.getFilesForAll(logPath)
         val zipName = composeZipName(files)
@@ -203,8 +202,9 @@ object DataLogsExporter {
             noOfFiles = "_[${files.size}]"
 
         val preName = PLogImpl.getConfig()?.exportFileNamePreFix!!
+        val zName = PLogImpl.getConfig()?.zipFileName!!
         val postName = PLogImpl.getConfig()?.exportFileNamePostFix!!
 
-        return "$preName$exportFileName$timeStamp$noOfFiles$postName.zip"
+        return "$preName$zName$timeStamp$noOfFiles$postName.zip"
     }
 }

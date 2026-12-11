@@ -282,6 +282,7 @@ open class PLogImpl {
                         LogsConfig::class.java,
                         config
                     )?.let { logsConfig ->
+                        restoreSecretKey(logsConfig)
                         isEnabled = logsConfig.isEnabled
                         logLevelsEnabled = logsConfig.logLevelsEnabled
                         encryptionEnabled = logsConfig.encryptionEnabled
@@ -308,6 +309,16 @@ open class PLogImpl {
 
         internal fun getLogLevelsEnabled(): ArrayList<LogLevel> {
             return logLevelsEnabled
+        }
+
+        /*
+         * secretKey is @Transient (never persisted), so a config loaded from preferences has none.
+         * Re-derive it from encryptionKey, the same way saveConfig() does.
+         */
+        private fun restoreSecretKey(config: LogsConfig) {
+            if (config.secretKey == null && config.encryptionEnabled && config.encryptionKey.isNotEmpty()) {
+                config.secretKey = encrypter.generateKey(encrypter.checkIfKeyValid(config.encryptionKey))
+            }
         }
 
         @JvmStatic

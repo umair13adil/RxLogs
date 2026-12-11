@@ -10,8 +10,6 @@ import com.blackbox.plog.pLogs.impl.PLogImpl
 import java.io.File
 
 private val path = PLog.logPath
-private var timeStamp = ""
-private var noOfFiles = ""
 
 private val TAG = "ExportTypes"
 
@@ -133,6 +131,9 @@ private fun getLogsForAllInRoot(): Triple<String, List<File>, String> {
 }
 
 private fun composeZipName(files: Pair<List<File>, String>, exportType: ExportType): String {
+    // Local, so values from a previous export never leak into this name.
+    var timeStamp = ""
+    var noOfFiles = ""
 
     if (PLogImpl.getConfig()?.attachTimeStamp!!)
         timeStamp = PLog.getTimeStampForOutputFile() + "_" + exportType.type
@@ -148,6 +149,9 @@ private fun composeZipName(files: Pair<List<File>, String>, exportType: ExportTy
 }
 
 private fun composeZipName(files: List<File>, name: String): String {
+    // Local, so values from a previous export never leak into this name.
+    var timeStamp = ""
+    var noOfFiles = ""
 
     if (PLogImpl.getConfig()?.attachTimeStamp!!)
         timeStamp = PLog.getTimeStampForOutputFile() + "_" + name
